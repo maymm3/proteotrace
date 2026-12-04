@@ -23,8 +23,47 @@ def test_synthetic_pipeline_recovers_expected_signal():
 
 def test_validation_reports_duplicate_sample_identifiers():
     proteins = pd.DataFrame({"sample_id": ["A", "A"], "P1": [1.0, 2.0]})
-    metadata = pd.DataFrame({"sample_id": ["A", "B"], "response": ["x", "y"]})
+    metadata = pd.DataFrame({"sample_id": ["A", "B"], "response": ["x", "y"], "batch": ["b1", "b1"]})
     assert "protein matrix contains duplicated sample_id values" in validate_inputs(proteins, metadata)
+
+
+def test_validation_catches_missing_schema_and_invalid_abundance_values():
+    proteins = pd.DataFrame({"sample_id": ["A", "B", "C", "D"], "P1": [1.0, "bad", float("inf"), None]})
+    metadata = pd.DataFrame({"sample_id": ["A", "B", "C", "D"], "response": ["x", "x", "y", "y"]})
+
+    findings = validate_inputs(proteins, metadata)
+
+    assert "metadata is missing required column(s): batch" in findings
+    assert "protein matrix column P1 contains non-numeric values" in findings
+    assert "protein matrix column P1 contains infinite values" in findings
+
+
+def test_validation_rejects_missing_response_and_nonbinary_demo_groups():
+    proteins = pd.DataFrame({"sample_id": ["A", "B", "C"], "P1": [1.0, 2.0, 3.0]})
+    metadata = pd.DataFrame({
+        "sample_id": ["A", "B", "C"],
+        "response": ["x", None, "z"],
+        "batch": ["b1", "b1", "b2"],
+    })
+
+    findings = validate_inputs(proteins, metadata)
+
+    assert "metadata contains missing values in required column: response" in findings
+    assert "metadata response must contain exactly two groups for this demonstration" not in findings
+
+
+def test_validation_rejects_blank_identifiers_and_empty_protein_matrix():
+    proteins = pd.DataFrame({"sample_id": ["A", " "], "P1": [1.0, 2.0]})
+    metadata = pd.DataFrame({
+        "sample_id": ["A", " "],
+        "response": ["x", "y"],
+        "batch": ["b1", "b1"],
+    })
+    findings = validate_inputs(proteins.drop(columns="P1"), metadata)
+
+    assert "protein matrix contains missing or blank sample_id values" in findings
+    assert "metadata contains missing or blank sample_id values" in findings
+    assert "protein matrix must contain at least one protein-abundance column" in findings
 
 
 def test_benjamini_hochberg_preserves_order_and_monotonicity_when_ranked():

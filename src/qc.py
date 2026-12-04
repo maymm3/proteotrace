@@ -2,17 +2,50 @@
 
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 
 
 def validate_inputs(proteins: pd.DataFrame, metadata: pd.DataFrame) -> list[str]:
-    """Return clear validation findings without altering input data."""
+    """Return schema and integrity findings for the demonstration pipeline.
+
+    Missing protein measurements are allowed, but identifiers and the two
+    metadata fields required by downstream analyses must be complete. Protein
+    abundance columns must contain numeric, finite values or missing values.
+    """
     findings: list[str] = []
     for name, frame in (("protein matrix", proteins), ("metadata", metadata)):
         if "sample_id" not in frame.columns:
             findings.append(f"{name} is missing required column: sample_id")
-        elif frame["sample_id"].duplicated().any():
-            findings.append(f"{name} contains duplicated sample_id values")
+        else:
+            if frame["sample_id"].isna().any() or frame["sample_id"].astype("string").str.strip().eq("").any():
+                findings.append(f"{name} contains missing or blank sample_id values")
+            if frame["sample_id"].duplicated().any():
+                findings.append(f"{name} contains duplicated sample_id values")
+
+    required_metadata = {"response", "batch"}
+    missing_metadata = sorted(required_metadata - set(metadata.columns))
+    if missing_metadata:
+        findings.append("metadata is missing required column(s): " + ", ".join(missing_metadata))
+    for column in sorted(required_metadata & set(metadata.columns)):
+        if metadata[column].isna().any():
+            findings.append(f"metadata contains missing values in required column: {column}")
+    if "response" in metadata.columns and not metadata["response"].isna().any():
+        if metadata["response"].nunique() != 2:
+            findings.append("metadata response must contain exactly two groups for this demonstration")
+
+    protein_columns = proteins.columns.drop("sample_id", errors="ignore")
+    if len(protein_columns) == 0:
+        findings.append("protein matrix must contain at least one protein-abundance column")
+    for column in protein_columns:
+        values = proteins[column]
+        numeric = pd.to_numeric(values, errors="coerce")
+        invalid = values.notna() & numeric.isna()
+        if invalid.any():
+            findings.append(f"protein matrix column {column} contains non-numeric values")
+        if numeric.notna().any() and not np.isfinite(numeric.dropna().to_numpy(dtype=float)).all():
+            findings.append(f"protein matrix column {column} contains infinite values")
+
     if "sample_id" in proteins and "sample_id" in metadata:
         unmatched = set(proteins.sample_id).symmetric_difference(metadata.sample_id)
         if unmatched:
