@@ -38,7 +38,18 @@ def differential_by_response(proteins: pd.DataFrame, metadata: pd.DataFrame) -> 
     groups = merged["response"].dropna().unique().tolist()
     if len(groups) != 2:
         raise ValueError("response must contain exactly two groups for this demonstration")
-    first, second = groups
+
+    # Keep the sign of mean_difference stable when input rows are reordered.
+    # For the demonstration labels, report responder minus non-responder;
+    # arbitrary labels use a deterministic case-insensitive lexical order.
+    normalized = {
+        "".join(character for character in str(group).casefold() if character.isalnum()): group
+        for group in groups
+    }
+    if set(normalized) == {"responder", "nonresponder"}:
+        first, second = normalized["responder"], normalized["nonresponder"]
+    else:
+        first, second = sorted(groups, key=lambda group: (str(group).casefold(), str(group)))
     rows = []
     for protein in proteins.columns.drop("sample_id"):
         x = merged.loc[merged.response == first, protein].dropna()

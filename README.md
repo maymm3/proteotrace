@@ -16,6 +16,12 @@ ProteoTrace is a portfolio project designed for translational proteomics researc
 
 For differential analysis, proteins with fewer than two observed values in either response group are marked `insufficient_observations`; proteins whose values are constant within both groups are marked `constant_values`. These rows retain `NaN` inferential statistics and are excluded from the false-discovery-rate adjustment rather than being presented as significant or nonsignificant tests. This is a basic safeguard, not a substitute for study-specific missing-data and variance diagnostics.
 
+The sign of `mean_difference` is reproducible: the demonstration's responder
+labels are compared as responder minus non-responder, independent of sample
+row order. Other two-group labels are ordered case-insensitively and
+lexicographically. Check `group_1` and `group_2` in the exported results before
+interpreting the direction of any real-study contrast.
+
 Input validation requires unique, nonblank sample IDs; `response` and `batch`
 metadata columns without missing values; exactly two response groups for this
 demonstration; and at least one numeric protein-abundance column. Missing

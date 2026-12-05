@@ -94,6 +94,39 @@ def test_differential_analysis_marks_uninformative_proteins_without_fake_signifi
     assert pd.notna(results.loc["informative", "p_value"])
 
 
+def test_response_effect_direction_is_stable_when_sample_rows_are_reordered():
+    proteins = pd.DataFrame({
+        "sample_id": ["A", "B", "C", "D"],
+        "P1": [1.0, 2.0, 7.0, 9.0],
+    })
+    metadata = pd.DataFrame({
+        "sample_id": ["A", "B", "C", "D"],
+        "response": ["non_responder", "non_responder", "responder", "responder"],
+    })
+
+    original = differential_by_response(proteins, metadata).iloc[0]
+    reordered = differential_by_response(
+        proteins.iloc[::-1].reset_index(drop=True),
+        metadata.iloc[::-1].reset_index(drop=True),
+    ).iloc[0]
+
+    assert original["group_1"] == reordered["group_1"] == "responder"
+    assert original["group_2"] == reordered["group_2"] == "non_responder"
+    assert original["mean_difference"] == reordered["mean_difference"] == 6.5
+
+
+def test_arbitrary_response_groups_have_deterministic_direction():
+    proteins = pd.DataFrame({"sample_id": ["A", "B", "C", "D"], "P1": [1.0, 2.0, 7.0, 9.0]})
+    metadata = pd.DataFrame({"sample_id": ["A", "B", "C", "D"], "response": ["zeta", "zeta", "alpha", "alpha"]})
+
+    original = differential_by_response(proteins, metadata).iloc[0]
+    reordered = differential_by_response(proteins.iloc[::-1], metadata.iloc[::-1]).iloc[0]
+
+    assert original["group_1"] == reordered["group_1"] == "alpha"
+    assert original["group_2"] == reordered["group_2"] == "zeta"
+    assert original["mean_difference"] == reordered["mean_difference"] == 6.5
+
+
 def test_run_manifest_records_input_fingerprints_and_tool_versions(tmp_path):
     output_dir = tmp_path / "run"
     build_report(
