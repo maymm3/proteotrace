@@ -11,7 +11,7 @@ ProteoTrace is a portfolio project designed for translational proteomics researc
 1. Validates protein-abundance and clinical-metadata files.
 2. Measures missingness and flags outlier samples.
 3. Tests whether batch is associated with outcome.
-4. Compares responder and non-responder protein abundance with transparent Welch t-tests and Benjamini-Hochberg false-discovery-rate adjustment.
+4. Compares responder and non-responder protein abundance with transparent Welch t-tests, 95% Welch confidence intervals for mean differences, and Benjamini-Hochberg false-discovery-rate adjustment.
 5. Exports a reproducible CSV report with quality-control findings and ranked candidate proteins.
 
 For differential analysis, proteins with fewer than two observed values in either response group are marked `insufficient_observations`; proteins whose values are constant within both groups are marked `constant_values`. These rows retain `NaN` inferential statistics and are excluded from the false-discovery-rate adjustment rather than being presented as significant or nonsignificant tests. This is a basic safeguard, not a substitute for study-specific missing-data and variance diagnostics.
@@ -21,6 +21,15 @@ labels are compared as responder minus non-responder, independent of sample
 row order. Other two-group labels are ordered case-insensitively and
 lexicographically. Check `group_1` and `group_2` in the exported results before
 interpreting the direction of any real-study contrast.
+
+The differential-results CSV includes `ci95_lower` and `ci95_upper`, a
+two-sided 95% Welch-Satterthwaite confidence interval for the difference in
+group means (`group_1` minus `group_2`). Intervals are `NaN` when a test cannot
+be run under the observation and variance safeguards above. The interval
+describes sampling uncertainty under the independent-observation Welch model;
+it does not correct for confounding, repeated measures, batch effects, or
+study-specific missingness, and should be interpreted with the design and
+multiple-testing-adjusted results. It is not a clinical decision threshold.
 
 Input validation requires unique, nonblank sample IDs; `response` and `batch`
 metadata columns without missing values; exactly two response groups for this

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-from scipy.stats import ttest_ind
+from scipy.stats import t, ttest_ind
 
 
 def benjamini_hochberg(p_values: pd.Series) -> pd.Series:
@@ -56,12 +56,25 @@ def differential_by_response(proteins: pd.DataFrame, metadata: pd.DataFrame) -> 
         y = merged.loc[merged.response == second, protein].dropna()
         status = "tested"
         statistic = p_value = float("nan")
+        ci95_lower = ci95_upper = float("nan")
         if len(x) < 2 or len(y) < 2:
             status = "insufficient_observations"
         elif x.nunique() == 1 and y.nunique() == 1:
             status = "constant_values"
         else:
             statistic, p_value = ttest_ind(x, y, equal_var=False)
+            # Welch-Satterthwaite interval for the same responder-minus-
+            # non-responder (or deterministic group_1-minus-group_2) contrast.
+            variance_x = x.var(ddof=1) / len(x)
+            variance_y = y.var(ddof=1) / len(y)
+            standard_error = np.sqrt(variance_x + variance_y)
+            degrees_freedom = (variance_x + variance_y) ** 2 / (
+                variance_x**2 / (len(x) - 1) + variance_y**2 / (len(y) - 1)
+            )
+            margin = t.ppf(0.975, degrees_freedom) * standard_error
+            difference = x.mean() - y.mean()
+            ci95_lower = difference - margin
+            ci95_upper = difference + margin
         rows.append({
             "protein": protein,
             "group_1": first,
@@ -69,6 +82,8 @@ def differential_by_response(proteins: pd.DataFrame, metadata: pd.DataFrame) -> 
             "mean_group_1": x.mean(),
             "mean_group_2": y.mean(),
             "mean_difference": x.mean() - y.mean(),
+            "ci95_lower": ci95_lower,
+            "ci95_upper": ci95_upper,
             "p_value": p_value,
             "test_status": status,
             "n_group_1": len(x),

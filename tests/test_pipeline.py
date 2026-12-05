@@ -92,6 +92,12 @@ def test_differential_analysis_marks_uninformative_proteins_without_fake_signifi
     assert pd.isna(results.loc["constant", "p_value"])
     assert results.loc["informative", "test_status"] == "tested"
     assert pd.notna(results.loc["informative", "p_value"])
+    assert pd.notna(results.loc["informative", "ci95_lower"])
+    assert pd.notna(results.loc["informative", "ci95_upper"])
+    assert results.loc["informative", "ci95_lower"] < results.loc["informative", "mean_difference"]
+    assert results.loc["informative", "mean_difference"] < results.loc["informative", "ci95_upper"]
+    assert pd.isna(results.loc["too_sparse", "ci95_lower"])
+    assert pd.isna(results.loc["constant", "ci95_upper"])
 
 
 def test_response_effect_direction_is_stable_when_sample_rows_are_reordered():
@@ -113,6 +119,8 @@ def test_response_effect_direction_is_stable_when_sample_rows_are_reordered():
     assert original["group_1"] == reordered["group_1"] == "responder"
     assert original["group_2"] == reordered["group_2"] == "non_responder"
     assert original["mean_difference"] == reordered["mean_difference"] == 6.5
+    assert original["ci95_lower"] == reordered["ci95_lower"]
+    assert original["ci95_upper"] == reordered["ci95_upper"]
 
 
 def test_arbitrary_response_groups_have_deterministic_direction():
