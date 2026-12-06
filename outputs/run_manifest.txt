@@ -1,4 +1,10 @@
 ProteoTrace deterministic analysis run
-proteins=data/synthetic_protein_matrix.csv
-metadata=data/synthetic_clinical_metadata.csv
+python_version=3.14.0
+pandas_version=2.3.3
+numpy_version=2.3.4
+scipy_version=1.17.1
+proteins_source=redacted
+metadata_source=redacted
+proteins_sha256=f06b66f86d7ef61f5ad3a80d3b58e9da4d4a206097a0dead2d1774869a560a74
+metadata_sha256=fbef2c4ceb08d27f1b24c7834b0c998ea1dd9230d33ef40fa433cc0ac6a527b7
 Research use only. Results require expert scientific review.

@@ -151,3 +151,24 @@ def test_run_manifest_records_input_fingerprints_and_tool_versions(tmp_path):
     assert "pandas_version=" in manifest
     assert "numpy_version=" in manifest
     assert "scipy_version=" in manifest
+
+
+def test_run_manifest_redacts_source_paths_but_preserves_fingerprints(tmp_path):
+    private_dir = tmp_path / "private_project_subject_123"
+    private_dir.mkdir()
+    proteins_path = private_dir / "patient_proteomics.csv"
+    metadata_path = private_dir / "clinical_metadata.csv"
+    proteins_path.write_bytes((ROOT / "data/synthetic_protein_matrix.csv").read_bytes())
+    metadata_path.write_bytes((ROOT / "data/synthetic_clinical_metadata.csv").read_bytes())
+
+    output_dir = tmp_path / "run"
+    build_report(str(proteins_path), str(metadata_path), str(output_dir))
+    manifest = (output_dir / "run_manifest.txt").read_text()
+
+    assert "proteins_source=redacted" in manifest
+    assert "metadata_source=redacted" in manifest
+    assert str(private_dir) not in manifest
+    assert "patient_proteomics.csv" not in manifest
+    assert "clinical_metadata.csv" not in manifest
+    assert f"proteins_sha256={hashlib.sha256(proteins_path.read_bytes()).hexdigest()}" in manifest
+    assert f"metadata_sha256={hashlib.sha256(metadata_path.read_bytes()).hexdigest()}" in manifest

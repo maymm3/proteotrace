@@ -73,4 +73,6 @@ outputs/     Generated reports, excluded from version control
 ## Portfolio roadmap
 
 The first release delivers the deterministic analysis core and a local Streamlit interface. Planned work: pathway enrichment, literature retrieval with source traceability, a constrained Gemini-powered report writer, and evaluation on pre-registered synthetic benchmark scenarios.
+
+Run manifests record software versions and SHA-256 input fingerprints for reproducibility. They deliberately redact source paths and filenames, which can expose account names, project names, or sensitive directory structure.
 Auditable AI workflow for proteomics quality control, biomarker analysis, and evidence-based reporting.

@@ -42,7 +42,9 @@ def build_report(proteins_path: str, metadata_path: str, output_dir: str) -> Non
         f"pandas_version={pd.__version__}\n"
         f"numpy_version={numpy.__version__}\n"
         f"scipy_version={scipy.__version__}\n"
-        f"proteins={proteins_path}\nmetadata={metadata_path}\n"
+        # Input paths can contain account names, project names, or protected
+        # directory structure. Keep reproducibility via content hashes instead.
+        "proteins_source=redacted\nmetadata_source=redacted\n"
         f"proteins_sha256={_sha256(proteins_path)}\n"
         f"metadata_sha256={_sha256(metadata_path)}\n"
         "Research use only. Results require expert scientific review.\n"
