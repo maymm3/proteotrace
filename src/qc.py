@@ -80,3 +80,30 @@ def batch_response_table(metadata: pd.DataFrame) -> pd.DataFrame:
     if not {"batch", "response"}.issubset(metadata.columns):
         raise ValueError("metadata must contain batch and response columns")
     return pd.crosstab(metadata["batch"], metadata["response"])
+
+
+def batch_response_overlap(metadata: pd.DataFrame) -> pd.DataFrame:
+    """Summarize response representation within batches as a design diagnostic.
+
+    This flags batches missing a response group; it does not adjust for batch
+    effects or establish that an outcome contrast is unbiased.
+    """
+    table = batch_response_table(metadata)
+    rows = []
+    for batch, counts in table.iterrows():
+        represented = counts[counts > 0].index.tolist()
+        rows.append({
+            "batch": batch,
+            "n_samples": int(counts.sum()),
+            "response_groups_present": ";".join(map(str, represented)),
+            "n_response_groups_present": len(represented),
+            "design_status": (
+                "response_overlap_present"
+                if len(represented) == table.shape[1]
+                else "missing_response_group"
+            ),
+        })
+    return pd.DataFrame(rows, columns=[
+        "batch", "n_samples", "response_groups_present",
+        "n_response_groups_present", "design_status",
+    ])

@@ -11,7 +11,7 @@ import numpy
 import pandas as pd
 import scipy
 
-from src.qc import batch_response_table, missingness_by_sample, outlier_samples, validate_inputs
+from src.qc import batch_response_overlap, batch_response_table, missingness_by_sample, outlier_samples, validate_inputs
 from src.statistics import differential_by_response
 
 
@@ -35,6 +35,7 @@ def build_report(proteins_path: str, metadata_path: str, output_dir: str) -> Non
     missingness_by_sample(proteins).to_csv(out / "sample_missingness.csv", index=False)
     outlier_samples(proteins).to_csv(out / "sample_outliers.csv", index=False)
     batch_response_table(metadata).to_csv(out / "batch_by_response.csv")
+    batch_response_overlap(metadata).to_csv(out / "batch_response_overlap.csv", index=False)
     differential_by_response(proteins, metadata).to_csv(out / "differential_proteins.csv", index=False)
     (out / "run_manifest.txt").write_text(
         "ProteoTrace deterministic analysis run\n"

@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.qc import validate_inputs
+from src.qc import batch_response_overlap, validate_inputs
 from src.report import build_report
 from src.statistics import benjamini_hochberg, differential_by_response
 
@@ -172,3 +172,32 @@ def test_run_manifest_redacts_source_paths_but_preserves_fingerprints(tmp_path):
     assert "clinical_metadata.csv" not in manifest
     assert f"proteins_sha256={hashlib.sha256(proteins_path.read_bytes()).hexdigest()}" in manifest
     assert f"metadata_sha256={hashlib.sha256(metadata_path.read_bytes()).hexdigest()}" in manifest
+
+
+def test_batch_response_overlap_marks_balanced_and_missing_group_batches():
+    metadata = pd.DataFrame({
+        "sample_id": ["A", "B", "C", "D", "E"],
+        "response": ["responder", "non_responder", "responder", "responder", "responder"],
+        "batch": ["balanced", "balanced", "unbalanced", "unbalanced", "unbalanced"],
+    })
+
+    overlap = batch_response_overlap(metadata).set_index("batch")
+
+    assert overlap.loc["balanced", "n_samples"] == 2
+    assert overlap.loc["balanced", "design_status"] == "response_overlap_present"
+    assert overlap.loc["balanced", "n_response_groups_present"] == 2
+    assert overlap.loc["unbalanced", "n_samples"] == 3
+    assert overlap.loc["unbalanced", "design_status"] == "missing_response_group"
+    assert overlap.loc["unbalanced", "response_groups_present"] == "responder"
+
+
+def test_report_exports_batch_response_overlap_diagnostic(tmp_path):
+    output_dir = tmp_path / "run"
+    build_report(
+        str(ROOT / "data/synthetic_protein_matrix.csv"),
+        str(ROOT / "data/synthetic_clinical_metadata.csv"),
+        str(output_dir),
+    )
+    overlap = pd.read_csv(output_dir / "batch_response_overlap.csv")
+    assert set(overlap["design_status"]) == {"response_overlap_present"}
+    assert {"batch", "n_samples", "response_groups_present", "design_status"}.issubset(overlap.columns)

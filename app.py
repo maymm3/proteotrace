@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 import pandas as pd
 import streamlit as st
 
-from src.qc import batch_response_table, missingness_by_sample, outlier_samples, validate_inputs
+from src.qc import batch_response_overlap, batch_response_table, missingness_by_sample, outlier_samples, validate_inputs
 from src.statistics import differential_by_response
 
 
@@ -54,6 +54,13 @@ with tab_qc:
         st.dataframe(outlier_samples(proteins), width="stretch")
     st.subheader("Batch by response")
     st.dataframe(batch_response_table(metadata), width="stretch")
+    st.subheader("Response representation within each batch")
+    overlap = batch_response_overlap(metadata)
+    st.dataframe(overlap, width="stretch")
+    if (overlap["design_status"] == "missing_response_group").any():
+        st.warning("At least one batch lacks a response group. The response contrast may be confounded with batch and cannot be separated by the current unadjusted Welch tests.")
+    else:
+        st.info("Both response groups are represented in every batch. This is a design-overlap check only; it does not adjust batch effects or prove absence of confounding.")
 
 with tab_results:
     st.subheader("Responder versus non-responder comparison")

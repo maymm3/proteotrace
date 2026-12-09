@@ -10,7 +10,7 @@ ProteoTrace is a portfolio project designed for translational proteomics researc
 
 1. Validates protein-abundance and clinical-metadata files.
 2. Measures missingness and flags outlier samples.
-3. Tests whether batch is associated with outcome.
+3. Tests whether batch is associated with outcome and reports whether every batch contains both response groups. This is a design-overlap diagnostic only; it does not adjust for batch effects.
 4. Compares responder and non-responder protein abundance with transparent Welch t-tests, 95% Welch confidence intervals for mean differences, and Benjamini-Hochberg false-discovery-rate adjustment.
 5. Exports a reproducible CSV report with quality-control findings and ranked candidate proteins.
 
@@ -30,6 +30,8 @@ describes sampling uncertainty under the independent-observation Welch model;
 it does not correct for confounding, repeated measures, batch effects, or
 study-specific missingness, and should be interpreted with the design and
 multiple-testing-adjusted results. It is not a clinical decision threshold.
+
+The report also exports `batch_response_overlap.csv`. A batch missing a response group is flagged because the group contrast may be confounded with batch and cannot be disentangled by the current unadjusted Welch tests. Representation of both response groups in each batch is not proof that batch has no effect; real analyses still need a model appropriate to the study design and covariates.
 
 Input validation requires unique, nonblank sample IDs; `response` and `batch`
 metadata columns without missing values; exactly two response groups for this
