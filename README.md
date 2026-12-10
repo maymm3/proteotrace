@@ -62,11 +62,16 @@ The included files are entirely synthetic. Do not upload identifiable patient da
 
 See [synthetic demonstration results](docs/example_results.md) for the expected output and limitations.
 
+See the [synthetic batch-confounding demonstration](docs/batch_confounding_demo.md)
+for a reproducible example of why the batch-overlap diagnostic is not a batch
+correction.
+
 ## Repository structure
 
 ```text
 data/        Synthetic demonstration data and dictionary
 src/         Reproducible analysis functions
+benchmarks/  Deterministic synthetic design stress tests
 tests/       Automated checks
 governance/  Model and data-governance documentation
 outputs/     Generated reports, excluded from version control

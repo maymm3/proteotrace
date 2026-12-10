@@ -6,6 +6,7 @@ import pandas as pd
 from src.qc import batch_response_overlap, validate_inputs
 from src.report import build_report
 from src.statistics import benjamini_hochberg, differential_by_response
+from benchmarks.batch_confounding_demo import make_synthetic_design
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -201,3 +202,22 @@ def test_report_exports_batch_response_overlap_diagnostic(tmp_path):
     overlap = pd.read_csv(output_dir / "batch_response_overlap.csv")
     assert set(overlap["design_status"]) == {"response_overlap_present"}
     assert {"batch", "n_samples", "response_groups_present", "design_status"}.issubset(overlap.columns)
+
+
+def test_synthetic_batch_confounding_demo_flags_nonidentifiable_design():
+    balanced_proteins, balanced_metadata = make_synthetic_design("balanced")
+    confounded_proteins, confounded_metadata = make_synthetic_design("confounded")
+
+    balanced_overlap = batch_response_overlap(balanced_metadata)
+    confounded_overlap = batch_response_overlap(confounded_metadata)
+    assert set(balanced_overlap["design_status"]) == {"response_overlap_present"}
+    assert set(confounded_overlap["design_status"]) == {"missing_response_group"}
+    assert len(balanced_metadata) == len(confounded_metadata) == 160
+
+    balanced = differential_by_response(balanced_proteins, balanced_metadata).set_index("protein")
+    confounded = differential_by_response(confounded_proteins, confounded_metadata).set_index("protein")
+    # In the balanced design the batch-only marker has no intended group effect.
+    assert abs(balanced.loc["batch_only_signal", "mean_difference"]) < 0.4
+    # Under perfect confounding, the unadjusted contrast includes the batch effect.
+    assert confounded.loc["batch_only_signal", "mean_difference"] > 1.0
+    assert confounded.loc["batch_only_signal", "p_value"] < 0.001
